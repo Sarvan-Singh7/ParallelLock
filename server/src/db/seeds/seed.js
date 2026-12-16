@@ -28,6 +28,9 @@ async function seed() {
     // 1. Truncate all tables in dependency order
     await client.query(`
       TRUNCATE TABLE
+        payment_events,
+        payments,
+        booking_items,
         show_seats,
         bookings,
         shows,
@@ -97,20 +100,146 @@ async function seed() {
       }
     }
 
-    // 6. Movies
+    // 6. Movies: Ramayana on top, followed by blockbusters and originals
+    // Notice release_date ordering: catalog orders by `release_date DESC, id ASC`
     const movieRes = await client.query(`
       INSERT INTO movies (title, synopsis, duration_min, certificate, languages, genres, poster_url, release_date)
       VALUES
-        ('The Last Orbit', 'A crew stranded beyond lunar orbit races to decipher an alien transmission before life support fails.', 138, 'UA 13+', ARRAY['Hindi', 'English'], ARRAY['Sci-fi', 'Adventure'], NULL, '2026-10-01'),
-        ('Where Tides Return', 'An estranged father and daughter reunite on a coastal lighthouse facing imminent demolition.', 124, 'U', ARRAY['Malayalam', 'Hindi'], ARRAY['Drama', 'Adventure'], NULL, '2026-10-05'),
-        ('Neon After Midnight', 'A late-night radio host receives frantic calls from a vigilante roaming the monsooned city.', 116, 'A', ARRAY['Hindi'], ARRAY['Thriller', 'Mystery'], NULL, '2026-10-10'),
-        ('The Sunday Garden', 'Two rival botanists in old Delhi uncover an heirloom flower that only blooms once every decade.', 128, 'UA 13+', ARRAY['Hindi', 'Punjabi'], ARRAY['Romance', 'Drama'], NULL, '2026-10-15'),
-        ('Beyond the Ridge', 'High school runners training in the Shivalik hills uncover an environmental crime threatening their valley.', 110, 'U', ARRAY['English', 'Hindi'], ARRAY['Adventure', 'Drama'], NULL, '2026-10-20')
+        (
+          'Ramayana: The Legend of Prince Rama',
+          'An epic mythological saga chronicling Prince Rama, Sita, and Lakshmana in their journey of dharma, devotion, and the monumental battle against the demon king Ravana.',
+          165,
+          'U',
+          ARRAY['Hindi', 'Telugu', 'Tamil', 'Kannada', 'English'],
+          ARRAY['Mythology', 'Action', 'Drama', 'Fantasy'],
+          '/posters/ramayana.png',
+          '2026-12-01'
+        ),
+        (
+          'Godzilla x Kong: The New Empire',
+          'Two ancient titans, Godzilla and Kong, face off in an epochal battle as humans unravel their origins and connection to Skull Island mysteries while a colossal threat emerges from Hollow Earth.',
+          115,
+          'UA 13+',
+          ARRAY['English', 'Hindi', 'Tamil', 'Telugu'],
+          ARRAY['Action', 'Sci-fi', 'Adventure'],
+          '/posters/godzilla-x-kong.jpg',
+          '2026-11-28'
+        ),
+        (
+          'Kalki 2898 AD',
+          'Set in a post-apocalyptic world in the year 2898 AD, a modern avatar descends to protect the innocent against the tyrannical Supreme Yaskin in an epic futuristic mythological collision.',
+          181,
+          'UA 16+',
+          ARRAY['Telugu', 'Hindi', 'Tamil', 'Malayalam'],
+          ARRAY['Sci-fi', 'Action', 'Mythology'],
+          '/posters/kalki-2898-ad.jpg',
+          '2026-11-25'
+        ),
+        (
+          'Dune: Part Two',
+          'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family. Facing a choice between love and the fate of the universe, he prevents a catastrophic future.',
+          166,
+          'UA 13+',
+          ARRAY['English', 'Hindi'],
+          ARRAY['Sci-fi', 'Adventure', 'Drama'],
+          '/posters/dune-part-two.jpg',
+          '2026-11-20'
+        ),
+        (
+          'Stree 2: Sarkate Ka Aatank',
+          'The town of Chanderi is haunted once again, this time by a headless entity named Sarkata that abducts modern independent women. Vicky and his loyal friends team up with Stree to save the town.',
+          147,
+          'UA 16+',
+          ARRAY['Hindi'],
+          ARRAY['Comedy', 'Horror'],
+          '/posters/stree-2.jpg',
+          '2026-11-18'
+        ),
+        (
+          'Oppenheimer',
+          'The story of American scientist J. Robert Oppenheimer and his historical role in the Manhattan Project, leading to the development of the atomic bomb during World War II.',
+          180,
+          'A',
+          ARRAY['English', 'Hindi'],
+          ARRAY['Biography', 'Drama', 'History'],
+          '/posters/oppenheimer.jpg',
+          '2026-11-15'
+        ),
+        (
+          'Spider-Man: Beyond the Spider-Verse',
+          'Miles Morales catapults across the Multiverse, joining forces with Gwen Stacy and a new team of Spider-People to face down a villain more powerful than anything they have ever encountered.',
+          140,
+          'U',
+          ARRAY['English', 'Hindi', 'Tamil', 'Telugu'],
+          ARRAY['Animation', 'Action', 'Adventure', 'Sci-fi'],
+          '/posters/spider-man.jpg',
+          '2026-11-10'
+        ),
+        (
+          'Interstellar (IMAX Re-Release)',
+          'When Earth becomes uninhabitable in the future, a farmer and ex-NASA pilot is tasked with piloting a spacecraft along with a team of researchers to find a new planet for humans.',
+          169,
+          'UA 13+',
+          ARRAY['English', 'Hindi'],
+          ARRAY['Sci-fi', 'Adventure', 'Drama'],
+          '/posters/interstellar.jpg',
+          '2026-11-05'
+        ),
+        (
+          'The Last Orbit',
+          'A crew stranded beyond lunar orbit races to decipher an alien transmission before life support fails in the dark expanse of space.',
+          138,
+          'UA 13+',
+          ARRAY['Hindi', 'English'],
+          ARRAY['Sci-fi', 'Adventure'],
+          '/posters/the-last-orbit.jpg',
+          '2026-10-25'
+        ),
+        (
+          'Where Tides Return',
+          'An estranged father and daughter reunite on a coastal lighthouse facing imminent demolition while weathering an unexpected cyclone.',
+          124,
+          'U',
+          ARRAY['Malayalam', 'Hindi'],
+          ARRAY['Drama', 'Adventure'],
+          '/posters/where-tides-return.jpg',
+          '2026-10-20'
+        ),
+        (
+          'Neon After Midnight',
+          'A late-night radio host receives frantic calls from a mysterious vigilante roaming the neon-soaked, rain-drenched city streets.',
+          116,
+          'A',
+          ARRAY['Hindi'],
+          ARRAY['Thriller', 'Mystery'],
+          '/posters/neon-after-midnight.jpg',
+          '2026-10-15'
+        ),
+        (
+          'The Sunday Garden',
+          'Two rival botanists in heritage Old Delhi uncover an heirloom mystical flower that only blooms once every ten years.',
+          128,
+          'UA 13+',
+          ARRAY['Hindi', 'Punjabi'],
+          ARRAY['Romance', 'Drama'],
+          '/posters/the-sunday-garden.jpg',
+          '2026-10-10'
+        ),
+        (
+          'Beyond the Ridge',
+          'High school runners training in the scenic Shivalik foothills uncover a clandestine environmental crime threatening their pristine valley.',
+          110,
+          'U',
+          ARRAY['English', 'Hindi'],
+          ARRAY['Adventure', 'Drama'],
+          '/posters/beyond-the-ridge.jpg',
+          '2026-10-05'
+        )
       RETURNING id, title, languages
     `);
     const movies = movieRes.rows;
 
-    // 7. Shows (today and next 2 days in Asia/Kolkata)
+    // 7. Shows (today and next 5 days in Asia/Kolkata)
     // Slots: 10:30, 14:00, 19:30, 22:45
     // Round-robin movie assignment, only future shows.
     const now = new Date();
@@ -118,8 +247,8 @@ async function seed() {
     let movieIdx = 0;
     const createdShows = [];
 
-    // Get current date components in Asia/Kolkata
-    for (let dayOffset = 0; dayOffset <= 2; dayOffset++) {
+    // Get current date components in Asia/Kolkata (today through next 5 days)
+    for (let dayOffset = 0; dayOffset <= 5; dayOffset++) {
       const d = new Date(now.getTime() + dayOffset * 86400000);
       const dateStr = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // YYYY-MM-DD
 
@@ -190,6 +319,15 @@ async function seed() {
            WHERE show_id = $2 AND seat_id = ANY($3)`,
           [bookingId, firstShow.id, bookedSeats.map(s => s.id)]
         );
+
+        for (const s of bookedSeats) {
+          await client.query(
+            `INSERT INTO booking_items (booking_id, show_id, seat_id, price_cents)
+             VALUES ($1, $2, $3, 32000)
+             ON CONFLICT DO NOTHING`,
+            [bookingId, firstShow.id, s.id]
+          );
+        }
       }
 
       // Bob has an active hold for G3 and G4 (valid for 8 minutes)
@@ -210,6 +348,15 @@ async function seed() {
            WHERE show_id = $3 AND seat_id = ANY($4)`,
           [bookingId, holdExpires.toISOString(), firstShow.id, heldSeats.map(s => s.id)]
         );
+
+        for (const s of heldSeats) {
+          await client.query(
+            `INSERT INTO booking_items (booking_id, show_id, seat_id, price_cents)
+             VALUES ($1, $2, $3, 22000)
+             ON CONFLICT DO NOTHING`,
+            [bookingId, firstShow.id, s.id]
+          );
+        }
       }
     }
 

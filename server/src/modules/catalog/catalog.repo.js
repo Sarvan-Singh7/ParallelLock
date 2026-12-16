@@ -48,7 +48,7 @@ export const catalogRepo = {
   },
 
   /**
-   * Fetch upcoming shows for a movie in the next 3 IST days with seat availability counts.
+   * Fetch upcoming shows for a movie in the next 7 IST days with seat availability counts.
    * freeSeats is computed in a single grouped query: AVAILABLE or expired HELD show_seats.
    */
   async listShowsForMovie(movieId, db = pool) {
@@ -75,7 +75,7 @@ export const catalogRepo = {
        LEFT JOIN show_seats ss ON ss.show_id = s.id
        WHERE s.movie_id = $1
          AND s.starts_at > now()
-         AND s.starts_at < (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') + interval '3 days') AT TIME ZONE 'Asia/Kolkata'
+         AND s.starts_at < (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') + interval '7 days') AT TIME ZONE 'Asia/Kolkata'
        GROUP BY s.id, sc.id, t.id
        ORDER BY s.starts_at ASC, t.id ASC, sc.id ASC`,
       [movieId]

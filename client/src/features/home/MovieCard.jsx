@@ -5,8 +5,16 @@ import { useState } from 'react';
 import { PosterPlaceholder } from '../../components/PosterPlaceholder';
 import styles from './MovieCard.module.css';
 
-// Slugify helper to map movie titles to extracted poster assets
+// Direct local poster image paths for 100% reliability (no external network/CORS issues)
 const POSTER_MAP = {
+  'Ramayana: The Legend of Prince Rama': '/posters/ramayana.png',
+  'Godzilla x Kong: The New Empire': '/posters/godzilla-x-kong.jpg',
+  'Kalki 2898 AD': '/posters/kalki-2898-ad.jpg',
+  'Dune: Part Two': '/posters/dune-part-two.jpg',
+  'Stree 2: Sarkate Ka Aatank': '/posters/stree-2.jpg',
+  'Oppenheimer': '/posters/oppenheimer.jpg',
+  'Spider-Man: Beyond the Spider-Verse': '/posters/spider-man.jpg',
+  'Interstellar (IMAX Re-Release)': '/posters/interstellar.jpg',
   'The Last Orbit': '/posters/the-last-orbit.jpg',
   'Where Tides Return': '/posters/where-tides-return.jpg',
   'Neon After Midnight': '/posters/neon-after-midnight.jpg',
@@ -16,7 +24,7 @@ const POSTER_MAP = {
 
 export function MovieCard({ movie, isSelected, onSelect }) {
   const [imageError, setImageError] = useState(false);
-  const posterSrc = POSTER_MAP[movie.title];
+  const posterSrc = POSTER_MAP[movie.title] || movie.posterUrl;
 
   return (
     <div
