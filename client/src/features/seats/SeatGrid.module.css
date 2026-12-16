@@ -6,22 +6,23 @@
   margin-top: 16px;
 }
 
-/* Screen Area matching Figma Page 5 */
+/* Screen Area positioned at front (closest to Silver rows) */
 .screenArea {
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 100%;
   max-width: 580px;
-  margin-bottom: 36px;
+  margin-top: 36px;
+  margin-bottom: 12px;
 }
 
 .screenCurve {
   width: 100%;
   height: 12px;
-  border-top: 3.5px solid #ff5a5f;
+  border-bottom: 3.5px solid #ff5a5f;
   border-radius: 50% / 12px;
-  filter: drop-shadow(0 4px 6px rgba(255, 90, 95, 0.25));
+  filter: drop-shadow(0 -4px 6px rgba(255, 90, 95, 0.25));
 }
 
 .screenText {
@@ -35,9 +36,17 @@
 .tiersWrapper {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
   width: 100%;
   align-items: center;
+}
+
+.tierWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 20px;
 }
 
 .tierSection {
@@ -69,6 +78,29 @@
   color: #ff5a5f;
 }
 
+.walkwayDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  padding: 4px 0;
+}
+
+.walkwayLine {
+  flex: 1;
+  height: 1px;
+  border-top: 1px dashed #c7cbd9;
+}
+
+.walkwayLabel {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #8b8f9d;
+  white-space: nowrap;
+}
+
 .rowsList {
   display: flex;
   flex-direction: column;
@@ -92,7 +124,7 @@
 .seatsBlock {
   display: flex;
   align-items: center;
-  gap: 24px; /* Aisle spacing */
+  gap: 28px; /* Center aisle gap */
 }
 
 .aisleGroup {
@@ -103,7 +135,7 @@
 
 @media (max-width: 640px) {
   .seatsBlock {
-    gap: 12px;
+    gap: 14px;
   }
   .aisleGroup {
     gap: 4px;

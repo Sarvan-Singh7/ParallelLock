@@ -28,7 +28,7 @@ When thousands of users contend for the exact same high-demand seats at the exac
 | **Fail-Fast Lock Timeouts** | **Built** | `lock_timeout = 2s`, `statement_timeout = 5s` per transaction |
 | **Passive Expiry on DB Clock** | **Built** | Expiry evaluated against `now()` in SQL queries |
 | **Auth & Security (S0 Hardened)** | **Built** | Argon2id (`memoryCost: 65536`, `timeCost: 3`, `parallelism: 4`), password max 128 chars, JWT HS256-pinned (`JWT_EXPIRES_IN=12h` prod default), deleted-user 401 guard, exact `CLIENT_ORIGIN` CORS (no credentials/wildcard), Helmet JSON CSP headers, 100kb payload limits, IDOR 403 checks, TLS/HTTPS production config guard ([docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md)) |
-| **Automated Concurrency Test Suite** | **Built** | 100 & 500 parallel user contention tests + 300 deadlock reversal tests + security suite (94 passing tests across 14 files; raw log in `docs/last-test-run.txt`) |
+| **Automated Concurrency Test Suite** | **Built** | 100 & 500 parallel user contention tests + 300 deadlock reversal tests + security + deploy suite (98 passing tests across 15 files; raw log in `docs/last-test-run.txt`) |
 | **React Interactive Booking Client** | **Built** | Movie catalog, auditorium layout, seat selection, 8-min countdown, checkout & tickets |
 | **Idempotency Keys (`Idempotency-Key`)** | **Built** | Prevents duplicate holds on retry; returns `200` with `Idempotency-Replayed: true` |
 | **Payment State Machine (`PAYMENT_PENDING`)** | **Built** | Two-phase commit with `payment_started_at`, 2-min lazy crash recovery, hold extension, and duplicate charge gating |
@@ -39,18 +39,20 @@ When thousands of users contend for the exact same high-demand seats at the exac
 | **Measured Benchmarks (L1)** | **Built** | Autocannon read/write benchmark suite (`npm run bench`): 30s read tests @ 50 & 200 conns, 200-user single-seat contention (20 rounds, 3 runs), 200-seat concurrent holds, detailed in `docs/BENCHMARKS.md` |
 | **Health & Readiness Probes** | **Built** | `GET /health` (process liveness: uptime + timestamp) & `GET /ready` (readiness: DB `SELECT 1` query check) |
 | **Multi-Stage Docker Setup** | **Built** | Multi-stage Dockerfile for server (non-root `node` user, healthcheck) and client (non-root `nginx` user on 8080, SPA rewrites, `.dockerignore`) |
-| **CI Pipeline** | **Built** | GitHub Actions workflow with real PostgreSQL service container, `npm audit --audit-level=high`, ESLint (`npm run lint`), migrations, full 94 tests, invariant checks, client build |
-| **Redis Cache & Gate** | *Planned* | Read-through caching for movie catalog and Redis distributed rate limiter / token bucket gate |
+| **CI Pipeline** | **Built** | GitHub Actions workflow with real PostgreSQL service container, `npm audit --audit-level=high`, ESLint (`npm run lint`), migrations, full 98 tests (15 files), invariant checks, client build |
+| **Deployment Config & 5-Day Scheduler (D2)** | **Built** | `render.yaml` + `netlify.toml`, env-only `npm start` & advisory-locked `db:migrate`, unique `(screen_id, starts_at)` constraint (`008`), non-destructive `seed:init`/`seed:refresh`, `ensureUpcomingShows` 6h worker, `npm run smoke` verification ([docs/DEPLOY.md](docs/DEPLOY.md)) |
+| **Ticket Confirmation Emails** | *Planned* | Asynchronous transactional ticket confirmation & cancellation emails via queue/worker |
+| **Redis Cache & Gate** | *Planned* | Read-through caching for movie catalog and Redis distributed rate limiter (`RateLimitStore` adapter) |
 | **Real Payment Provider** | *Planned* | Production payment provider adapter (Stripe / Razorpay) in test mode replacing mock payment strategies |
 | **SSE Live Seat Updates** | *Planned* | Server-Sent Events (SSE) pushing real-time seat availability deltas to active auditorium maps |
 | **Admin Catalog Management** | *Planned* | Admin dashboard and endpoints for theater management, movie cataloging, and showtime scheduling |
-| **Production Cloud Deployment** | *Planned* | Live deployment on cloud infrastructure (Render / AWS ECS) with managed PostgreSQL |
+| **Production Cloud Deployment** | *Planned* | Live deployment on cloud infrastructure (Render API + Neon Postgres + Netlify React) |
 
 ---
 
 ## 🛠️ Prerequisites
 
-- **Node.js:** `>= 20.0.0` (uses native ESM and Node `--env-file`)
+- **Node.js:** `>= 22.0.0` (matches `engines.node` and `node:22-alpine` Docker images; uses native ESM and Node `--env-file` in dev)
 - **Docker & Docker Compose:** For running the isolated PostgreSQL 16 Alpine container
 - **Git**
 
@@ -93,14 +95,16 @@ RATE_LIMIT_REGISTER_PER_10MIN=30
 # Still in server directory
 npm install
 npm run migrate
-npm run seed
+npm run seed:init      # or npm run seed for full local dev reset
+npm run seed:refresh   # non-destructive 5-day show refresh
 ```
-> **Important:** Seed data generates showtimes relative to the current execution day (`today`, `today + 1`, `today + 2`). **Re-run `npm run seed` each day** so showtimes remain in the future for testing.
+> **Important:** `seed:init` creates base venues, screens, seats, and movies once (never truncates existing data); `seed:refresh` safely adds upcoming shows for today + `SHOW_DAYS_AHEAD` (default `5`) days without touching existing bookings.
 
 ### 4. Start the Backend API Server
 ```bash
-npm run dev
+npm run start:dev   # or npm run dev with auto-watch
 ```
+*(In production platforms without `.env`, `npm start` runs `node src/server.js` using platform env vars directly.)*
 The API server will listen on `http://localhost:4000`.
 
 ### 5. Start the React Frontend
@@ -147,13 +151,40 @@ npm run bench
 # Run ESLint check
 npm run lint
 
-# Run deployment migrations safely
+# Run deployment migrations safely (env-vars only, advisory locked)
 npm run db:migrate
+
+# Run end-to-end HTTP smoke check against a running server
+npm run smoke -- http://localhost:4000
 ```
 
 See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) for the security audit findings table, route auth/ownership matrix, and scan outputs.
 See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for full measured hardware specs, throughput tables, and contention percentiles.
-See [docs/DEPLOY.md](docs/DEPLOY.md) for rolling deployment procedures designed for rolling deploys, health probes, and production configuration.
+See [docs/DEPLOY.md](docs/DEPLOY.md) for deployment procedures designed for rolling deploys, health probes, and production configuration.
+
+---
+
+## 🔒 Security Highlights (S0 Hardened)
+
+- **HTTP & Payload Hardening:** Helmet headers configured for JSON APIs, `x-powered-by` disabled, `100kb` JSON and webhook raw body caps, exact `CLIENT_ORIGIN` CORS (`credentials: false`, no wildcards or trailing slash), JSON `404` for unknown `/api` routes, and `65s`/`66s` server keep-alive timeouts behind Render's proxy.
+- **Authentication & Authorization:** Argon2id password hashing (`memoryCost: 65536`, `timeCost: 3`, `parallelism: 4`, 128-char password max guard), JWT verification pinned to `['HS256']` with `JWT_EXPIRES_IN=12h` prod default, active-user check (`requireActiveUser` returns `401` if a user is deleted), and ownership enforcement (`403` IDOR checks on read/pay/release).
+- **Production Config Guard:** Fails fast at boot if `NODE_ENV=production` lacks TLS (`sslmode=require`), HTTPS `CLIENT_ORIGIN`, `TRUST_PROXY`, valid `JWT_SECRET` (≥ 32 non-default chars), valid `WEBHOOK_SECRET`, or active rate limiter.
+- **Client & Container Hardening:** Netlify CSP/HSTS/`_headers`, React `ErrorBoundary`, non-root Docker images (`node:22-alpine` / `nginx:1.27-alpine`), `.dockerignore` excluding secrets/docs/tests, and `npm audit --audit-level=high` + ESLint in CI.
+- **Client Token Note:** Auth JWT is stored in `localStorage` for SPA simplicity (acceptable for this scope, though vulnerable to XSS — mitigated with strict CSP and zero `dangerouslySetInnerHTML`); migrating to `HttpOnly` cookies is straightforward later.
+
+---
+
+## 📊 Verified Benchmark Summary (L1)
+
+> *Local single-machine results (AMD Ryzen 5 5600H 12 logical cores, 15.34 GB RAM, Node.js v22.17.0, PostgreSQL 16 Alpine, pool size 10, `NODE_ENV=production`, `ENABLE_RATE_LIMITER=false`) — not production cluster capacity. Full tables in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).*
+
+| Benchmark | Workload | Key Measured Result (Median of 3 runs) |
+|---|---|---|
+| **(a) Read @ 50 conns** | `GET /shows/:id/seats` (30s × 3) | **298.64 req/s** (`287.61–317.57`), p50 **158 ms**, p99 **268 ms**, **0** errors |
+| **(a) Read @ 200 conns** | `GET /shows/:id/seats` (30s × 3) | **306.9 req/s** (`305.07–346.17`), p50 **604 ms**, p99 **1088 ms**, **0** errors |
+| **(b) 1-Seat Contention** | 200 concurrent × 20 rounds (4,000 req/run) | **20** × `201` (exactly 1 winner/round), **3980** × `409`, **0** × `503`/`5xx`, p99 **1101.62 ms** |
+| **(c) 200 Distinct Seats** | 200 concurrent holds on 200 seats | **200** × `201`, **0** × `409`/`503`/`5xx`, **1.366 s** (**146.43 req/s**), p99 **1344.20 ms** |
+| **Post-Benchmark Invariants** | `npm run check:invariants` | **0 violations** across all checks |
 
 ---
 

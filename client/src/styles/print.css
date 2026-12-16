@@ -1,7 +1,20 @@
+@page {
+  size: auto;
+  margin: 12mm;
+}
+
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
   body {
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #1d1f2b !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
   header,
@@ -12,15 +25,27 @@
     display: none !important;
   }
 
+  .app-layout {
+    display: block !important;
+    min-height: auto !important;
+  }
+
   .main-content {
+    display: block !important;
     max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
   }
 
-  .ticket-card {
-    border: 2px solid #000000 !important;
+  #printable-ticket {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 640px !important;
+    margin: 0 auto !important;
+    border: 1.5px solid #232759 !important;
     box-shadow: none !important;
+    break-inside: avoid;
     page-break-inside: avoid;
   }
 }

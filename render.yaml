@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: parallellock-api
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm ci
+    preDeployCommand: npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: HOLD_SECONDS
+        value: "480"
+      - key: ENABLE_RATE_LIMITER
+        value: "true"
+      - key: MOCK_PAYMENT_MODE
+        value: sync
+      - key: AUTO_REFRESH_SHOWS
+        value: "true"
+      - key: SHOW_DAYS_AHEAD
+        value: "5"
+      - key: PG_POOL_MAX
+        value: "10"
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false

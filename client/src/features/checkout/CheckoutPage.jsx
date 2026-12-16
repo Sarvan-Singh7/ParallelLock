@@ -7,7 +7,14 @@ import { api } from '../../lib/apiClient';
 import { adaptBooking } from '../../lib/adapters';
 import { TicketCard } from './TicketCard';
 import { ErrorBanner } from '../../components/ErrorBanner';
-import { formatShowDate, formatShowTime } from '../../lib/format';
+import { PosterPlaceholder } from '../../components/PosterPlaceholder';
+import {
+  formatRupeesDecimal,
+  formatShowDate,
+  formatShowTime,
+  groupSeatsByTier,
+} from '../../lib/format';
+import { getPosterUrl } from '../../lib/posters';
 import styles from './CheckoutPage.module.css';
 
 export function CheckoutPage() {
@@ -20,6 +27,7 @@ export function CheckoutPage() {
   const [isPaying, setIsPaying] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState('MOCK');
   const [remainingSeconds, setRemainingSeconds] = useState(null);
+  const [posterError, setPosterError] = useState(false);
 
   // Fetch booking details
   const fetchBooking = async () => {
@@ -181,7 +189,13 @@ export function CheckoutPage() {
   const timeFormatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
   const seatNames = booking?.seats?.map((s) => `${s.row}${s.number}`).join(' & ');
-  const totalInRupees = (booking?.totalPaise / 100).toFixed(2);
+  const { groups, totalPaise: computedSeatsPaise } = groupSeatsByTier(booking?.seats || []);
+  const effectiveTotalPaise =
+    booking?.seats?.length && computedSeatsPaise > 0
+      ? computedSeatsPaise
+      : Number(booking?.totalPaise || 0);
+  const totalInRupees = formatRupeesDecimal(effectiveTotalPaise);
+  const resolvedPoster = getPosterUrl(booking?.movieTitle, booking?.posterUrl || booking?.moviePosterUrl);
 
   return (
     <div className={styles.checkoutWrapper}>
@@ -240,20 +254,14 @@ export function CheckoutPage() {
             <div className={styles.methodList}>
               {/* UPI Option */}
               <div className={`${styles.methodOption} ${styles.methodDisabled}`}>
-                <div className={styles.methodHeader}>
-                  <span className={styles.methodName}>UPI</span>
-                  <span className={styles.plannedBadge}>PLANNED</span>
-                </div>
-                <p className={styles.methodDesc}>Google Pay, PhonePe, Paytm</p>
+                <span className={styles.methodName}>UPI</span>
+                <span className={styles.plannedBadge}>PLANNED</span>
               </div>
 
               {/* Card Option */}
               <div className={`${styles.methodOption} ${styles.methodDisabled}`}>
-                <div className={styles.methodHeader}>
-                  <span className={styles.methodName}>Credit / Debit Card</span>
-                  <span className={styles.plannedBadge}>PLANNED</span>
-                </div>
-                <p className={styles.methodDesc}>Visa, Mastercard, RuPay</p>
+                <span className={styles.methodName}>Card</span>
+                <span className={styles.plannedBadge}>PLANNED</span>
               </div>
 
               {/* Mock Payment Option */}
@@ -261,13 +269,8 @@ export function CheckoutPage() {
                 className={`${styles.methodOption} ${styles.methodActive}`}
                 onClick={() => setSelectedMethod('MOCK')}
               >
-                <div className={styles.methodHeader}>
-                  <span className={styles.methodName}>Mock Payment Gateway</span>
-                  <span className={styles.demoBadge}>DEMO ONLY</span>
-                </div>
-                <p className={styles.methodDesc}>
-                  Instant simulated payment with database lock transition.
-                </p>
+                <span className={styles.methodName}>Mock</span>
+                <span className={styles.demoBadge}>DEMO ONLY</span>
               </div>
             </div>
 
@@ -278,6 +281,7 @@ export function CheckoutPage() {
                 This is a payment demo. No money will be charged and no financial details are
                 required.
               </p>
+              <span className={styles.mockAmountPill}>Mock · ₹{totalInRupees}</span>
             </div>
 
             {booking?.displayStatus === 'PROCESSING_PAYMENT' && (
@@ -312,10 +316,35 @@ export function CheckoutPage() {
         <div className={styles.sidebarColumn}>
           <div className={styles.summaryCard}>
             <span className={styles.summaryEyebrow}>YOUR MOVIE NIGHT</span>
-            <h2 className={styles.summaryMovieTitle}>{booking?.movieTitle}</h2>
-            <p className={styles.summaryMovieMeta}>
-              {booking?.movieCertificate} · {booking?.movieLanguages?.join(', ')} · {booking?.format}
-            </p>
+
+            <div className={styles.summaryMovieRow}>
+              <div className={styles.summaryPosterBox}>
+                {resolvedPoster && !posterError ? (
+                  <img
+                    src={resolvedPoster}
+                    alt={`${booking?.movieTitle} poster`}
+                    className={styles.summaryPosterImg}
+                    onError={() => setPosterError(true)}
+                  />
+                ) : (
+                  <PosterPlaceholder
+                    title={booking?.movieTitle}
+                    certificate={booking?.movieCertificate}
+                    durationMin={booking?.movieDurationMin}
+                    id={booking?.movieId || booking?.id}
+                  />
+                )}
+              </div>
+              <div className={styles.summaryMovieInfo}>
+                <h2 className={styles.summaryMovieTitle}>{booking?.movieTitle}</h2>
+                <p className={styles.summaryMovieMeta}>
+                  {booking?.movieCertificate} · {booking?.movieLanguages?.join(', ')} · {booking?.format}
+                </p>
+                <span className={styles.ticketCountPill}>
+                  {booking?.seats?.length || 0} {booking?.seats?.length === 1 ? 'ticket' : 'tickets'}
+                </span>
+              </div>
+            </div>
 
             <div className={styles.divider} />
 
@@ -338,7 +367,7 @@ export function CheckoutPage() {
               <div className={styles.seatsBadgeList}>
                 {booking?.seats?.map((s) => (
                   <span key={s.id} className={styles.seatBadgeItem}>
-                    {s.row}{s.number} · Held by you
+                    {s.row}{s.number} · {s.tier} · Held by you
                   </span>
                 ))}
               </div>
@@ -346,10 +375,28 @@ export function CheckoutPage() {
 
             <div className={styles.divider} />
 
+            <div className={styles.breakdownList}>
+              {groups.map((g) => (
+                <div key={`${g.tier}-${g.unitPaise}`} className={styles.breakdownRow}>
+                  <span>
+                    {g.tierLabel} · {g.count} × ₹{formatRupeesDecimal(g.unitPaise)}
+                  </span>
+                  <span className={styles.breakdownAmt}>
+                    ₹{formatRupeesDecimal(g.subtotalPaise)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
             <div className={styles.totalRow}>
-              <span>Total Payable</span>
+              <span>Total</span>
               <span className={styles.grandTotal}>₹{totalInRupees}</span>
             </div>
+            <p className={styles.totalNote}>
+              No additional fees. Demo amount only.
+              <br />
+              Booking reference · {booking?.ref}
+            </p>
           </div>
         </div>
       </div>

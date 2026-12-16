@@ -81,14 +81,13 @@ async function seed() {
     const screens = screenRes.rows;
 
     // 5. Seats for every screen (8 rows A-H, 12 seats each, aisle at col 7)
-    // Rows A-F: GOLD (32000 paise). Rows G-H: SILVER (22000 paise).
-    // Row C is inactive (is_active = false, blocked).
+    // Standard cinema layout: Front rows A-B = SILVER (22000), Row C = walkway (inactive), Back rows D-H = GOLD (32000).
     const rowLabels = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
     for (const screen of screens) {
       for (let r = 0; r < rowLabels.length; r++) {
         const rowLabel = rowLabels[r];
         const gridRow = r + 1;
-        const section = (r < 6) ? 'GOLD' : 'SILVER';
+        const section = r < 3 ? 'SILVER' : 'GOLD';
         const isActive = (rowLabel !== 'C');
 
         for (let seatNum = 1; seatNum <= 12; seatNum++) {
@@ -307,9 +306,9 @@ async function seed() {
       const bookedSeats = seatRows.rows.filter(s => s.row_label === 'A');
       const heldSeats   = seatRows.rows.filter(s => s.row_label === 'G');
 
-      // Alice has a confirmed booking for A5 and A6
+      // Alice has a confirmed booking for A5 and A6 (SILVER)
       if (bookedSeats.length === 2) {
-        const totalCents = 32000 * 2;
+        const totalCents = 22000 * 2;
         const bRes = await client.query(
           `INSERT INTO bookings (ref, user_id, show_id, status, seat_ids, total_cents, hold_expires_at, paid_at)
            VALUES ('PL-DEMO001', $1, $2, 'CONFIRMED', $3, $4, now() + interval '8 minutes', now())
@@ -328,16 +327,16 @@ async function seed() {
         for (const s of bookedSeats) {
           await client.query(
             `INSERT INTO booking_items (booking_id, show_id, seat_id, price_cents)
-             VALUES ($1, $2, $3, 32000)
+             VALUES ($1, $2, $3, 22000)
              ON CONFLICT DO NOTHING`,
             [bookingId, firstShow.id, s.id]
           );
         }
       }
 
-      // Bob has an active hold for G3 and G4 (valid for 8 minutes)
+      // Bob has an active hold for G3 and G4 (GOLD, valid for 8 minutes)
       if (heldSeats.length === 2) {
-        const totalCents = 22000 * 2;
+        const totalCents = 32000 * 2;
         const holdExpires = new Date(Date.now() + 8 * 60 * 1000);
         const bRes = await client.query(
           `INSERT INTO bookings (ref, user_id, show_id, status, seat_ids, total_cents, hold_expires_at, paid_at)
@@ -357,7 +356,7 @@ async function seed() {
         for (const s of heldSeats) {
           await client.query(
             `INSERT INTO booking_items (booking_id, show_id, seat_id, price_cents)
-             VALUES ($1, $2, $3, 22000)
+             VALUES ($1, $2, $3, 32000)
              ON CONFLICT DO NOTHING`,
             [bookingId, firstShow.id, s.id]
           );

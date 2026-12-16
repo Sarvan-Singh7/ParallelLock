@@ -77,3 +77,61 @@ export function formatFullDateTime(isoString) {
     hour12: true,
   }).format(d);
 }
+
+/**
+ * Formats minor units (paise) to INR with two decimals (e.g. "320.00").
+ */
+export function formatRupeesDecimal(pricePaise) {
+  const paise = Number(pricePaise || 0);
+  return (paise / 100).toFixed(2);
+}
+
+/**
+ * Groups selected or booked seats by tier + unit price so mixed-tier totals
+ * display accurately (e.g. 1 × Gold ₹320.00 + 1 × Silver ₹220.00 = ₹540.00)
+ * instead of averaging prices.
+ */
+export function groupSeatsByTier(seats = []) {
+  const map = new Map();
+  let totalPaise = 0;
+
+  for (const s of seats) {
+    const rawTier = (s.tier || s.section || 'GOLD').toUpperCase();
+    const tierLabel = rawTier.charAt(0) + rawTier.slice(1).toLowerCase();
+    const unitPaise = Number(s.pricePaise ?? s.priceCents ?? 0);
+    const label = s.label || `${s.row || ''}${s.number || ''}`;
+    const key = `${rawTier}:${unitPaise}`;
+
+    totalPaise += unitPaise;
+    if (!map.has(key)) {
+      map.set(key, {
+        tier: rawTier,
+        tierLabel,
+        unitPaise,
+        count: 0,
+        subtotalPaise: 0,
+        labels: [],
+      });
+    }
+    const group = map.get(key);
+    group.count += 1;
+    group.subtotalPaise += unitPaise;
+    if (label) group.labels.push(label);
+  }
+
+  return {
+    groups: Array.from(map.values()),
+    totalPaise,
+  };
+}
+
+/**
+ * Produces a concise human-readable tier breakdown string:
+ * e.g. "1 × Gold ₹320.00 + 1 × Silver ₹220.00" or "2 × Gold ₹320.00".
+ */
+export function formatTierBreakdown(groups = []) {
+  if (!groups.length) return '';
+  return groups
+    .map((g) => `${g.count} × ${g.tierLabel} ₹${formatRupeesDecimal(g.unitPaise)}`)
+    .join(' + ');
+}

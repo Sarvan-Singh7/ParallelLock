@@ -15,6 +15,13 @@ const schema = z.object({
   MOCK_PAYMENT_MODE: z.enum(['sync', 'async']).default('sync'),
   SWEEPER_INTERVAL_MS: z.coerce.number().int().positive().default(30000),
   NODE_ENV:          z.string().default('development'),
+  // Database pool & Show scheduler / seed configuration (D2)
+  PG_POOL_MAX:       z.coerce.number().int().positive().default(10),
+  SHOW_DAYS_AHEAD:   z.coerce.number().int().min(1).max(30).default(5),
+  AUTO_REFRESH_SHOWS: z.preprocess((val) => val === 'true' || val === true, z.boolean()).default(false),
+  ALLOW_SEED:        z.preprocess((val) => val === 'true' || val === true, z.boolean()).default(false),
+  SEED_DEMO_USERS:   z.preprocess((val) => val === 'true' || val === true, z.boolean()).default(false),
+  DEMO_PASSWORD:     z.string().min(8).max(128).optional(),
   // Rate limiting & Proxy configuration (R1)
   TRUST_PROXY:       z.coerce.number().int().nonnegative().optional(),
   ENABLE_RATE_LIMITER: z.preprocess((val) => val === 'true' || val === true, z.boolean()).optional(),

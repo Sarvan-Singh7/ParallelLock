@@ -5,11 +5,8 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      # DEV ONLY – trust all local connections so the Node driver works
-      # without SCRAM overhead. Never use trust in production.
-      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Bootstrap both databases on first start

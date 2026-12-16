@@ -113,6 +113,37 @@
   gap: 14px;
 }
 
+.cardBodyWithPoster {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.cardPosterBox {
+  width: 96px;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e2e4ed;
+  background-color: #f1f3f9;
+}
+
+.cardPosterImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cardContentCol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
 .movieSection {
   display: flex;
   flex-direction: column;

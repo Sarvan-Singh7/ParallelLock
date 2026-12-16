@@ -191,7 +191,7 @@ export function SeatPage() {
             </span>
           </div>
           <p className={styles.metaLine}>
-            {show?.theaterName || 'Aster Cinema · Sector 17'} · Screen {show?.screenNumber || 2}
+            {show?.theaterName || 'Aster Cinema · Sector 17'} · {show?.screenName || 'Screen 1'}
             {' / '}
             {show?.startsAt && (
               <>

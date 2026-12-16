@@ -5,8 +5,15 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/apiClient';
 import { adaptBooking } from '../../lib/adapters';
-import { formatShowDate, formatShowTime } from '../../lib/format';
+import {
+  formatRupeesDecimal,
+  formatShowDate,
+  formatShowTime,
+  groupSeatsByTier,
+} from '../../lib/format';
+import { getPosterUrl } from '../../lib/posters';
 import { ErrorBanner } from '../../components/ErrorBanner';
+import { PosterPlaceholder } from '../../components/PosterPlaceholder';
 import styles from './MyBookingsPage.module.css';
 
 export function MyBookingsPage() {
@@ -143,39 +150,63 @@ export function MyBookingsPage() {
           {displayedConfirmed.map((b) => {
             const refCode = b.ref;
             const seatNames = b.seats?.map((s) => s.label || `${s.row}${s.number}`).join(', ');
-            const tier = b.seats?.[0]?.tier || 'Gold';
+            const { groups, totalPaise: seatsTotalPaise } = groupSeatsByTier(b.seats || []);
+            const effectiveTotalPaise =
+              b.seats?.length && seatsTotalPaise > 0 ? seatsTotalPaise : Number(b.totalPaise || 0);
+            const tierLabel = groups.map((g) => g.tierLabel).join(', ') || 'Gold';
+            const posterSrc = getPosterUrl(b.movieTitle, b.posterUrl || b.moviePosterUrl);
 
             return (
               <div key={b.id} className={styles.bookingCard}>
                 <div className={styles.cardHeader}>
-                  <span className={styles.refCode}>{refCode} · Demo</span>
                   <span className={styles.confirmedBadge}>✓ Confirmed</span>
+                  <span className={styles.refCode}>{refCode} · Demo</span>
                 </div>
 
-                <div className={styles.cardBody}>
-                  <div className={styles.movieSection}>
-                    <h2 className={styles.movieTitle}>{b.movieTitle}</h2>
-                    <p className={styles.movieMeta}>
-                      {b.movieLanguages?.join(', ') || 'Hindi'} · {b.format} · {b.movieCertificate}
-                    </p>
+                <div className={styles.cardBodyWithPoster}>
+                  <div className={styles.cardPosterBox}>
+                    {posterSrc ? (
+                      <img
+                        src={posterSrc}
+                        alt={`${b.movieTitle} poster`}
+                        className={styles.cardPosterImg}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <PosterPlaceholder
+                        title={b.movieTitle}
+                        certificate={b.movieCertificate}
+                        durationMin={b.movieDurationMin}
+                        id={b.movieId || b.id}
+                      />
+                    )}
                   </div>
 
-                  <div className={styles.timeSection}>
-                    <p className={styles.dateTime}>
-                      {formatShowDate(b.startsAt)} · {formatShowTime(b.startsAt)} IST
-                    </p>
-                    <p className={styles.venue}>
-                      {b.theaterName} · Screen {b.screenNumber}
-                    </p>
-                  </div>
+                  <div className={styles.cardContentCol}>
+                    <div className={styles.movieSection}>
+                      <h2 className={styles.movieTitle}>{b.movieTitle}</h2>
+                      <p className={styles.movieMeta}>
+                        {b.movieLanguages?.join(', ') || 'Hindi'} · {b.format} · {b.movieCertificate}
+                      </p>
+                    </div>
 
-                  <div className={styles.footerRow}>
-                    <span className={styles.seatsInfo}>
-                      {tier} · {seatNames} · ₹{(b.totalPaise / 100).toFixed(2)}
-                    </span>
-                    <Link to={`/checkout/${b.id}`} className={styles.viewTicketBtn}>
-                      View ticket →
-                    </Link>
+                    <div className={styles.timeSection}>
+                      <p className={styles.dateTime}>
+                        {formatShowDate(b.startsAt)} · {formatShowTime(b.startsAt)} IST
+                      </p>
+                      <p className={styles.venue}>
+                        {b.theaterName} · Screen {b.screenNumber}
+                      </p>
+                    </div>
+
+                    <div className={styles.footerRow}>
+                      <span className={styles.seatsInfo}>
+                        {tierLabel} · {seatNames} · ₹{formatRupeesDecimal(effectiveTotalPaise)}
+                      </span>
+                      <Link to={`/checkout/${b.id}`} className={styles.viewTicketBtn}>
+                        View ticket →
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>

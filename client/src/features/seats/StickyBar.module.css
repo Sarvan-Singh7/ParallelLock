@@ -63,6 +63,7 @@
 
 .selectionDetails {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 4px;
@@ -77,8 +78,35 @@
   border-radius: 4px;
 }
 
+.breakdownText {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #5b5f6b;
+}
+
+.ctaGroup {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.totalStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+
+.totalCaption {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #8b8f9d;
+}
+
 .priceTag {
-  font-size: 1rem;
+  font-size: 1.25rem;
   font-weight: 800;
   color: #232759;
 }

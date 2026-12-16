@@ -10,6 +10,17 @@
  * - displayStatus ('ACTIVE_HOLD', 'CONFIRMED', etc.)
  */
 
+function parseSeatNumber(rawLabel, fallbackCol) {
+  if (typeof rawLabel === 'number' && Number.isFinite(rawLabel)) return rawLabel;
+  if (typeof rawLabel === 'string') {
+    const trimmed = rawLabel.trim();
+    if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10);
+    const trailingDigits = trimmed.match(/(\d+)$/);
+    if (trailingDigits) return parseInt(trailingDigits[1], 10);
+  }
+  return Number(fallbackCol) || 1;
+}
+
 /**
  * Adapts raw /api/v1/shows/:id/seats API response for SeatPage and SeatGrid.
  */
@@ -33,11 +44,7 @@ export function adaptSeatMap(apiData) {
 
   const seats = (apiData.seats || []).map((s) => {
     const row = s.row || (s.label ? s.label.charAt(0) : 'A');
-    const number =
-      s.seatNumber ||
-      (s.label ? parseInt(s.label.slice(1), 10) : null) ||
-      Number(s.gridCol) ||
-      1;
+    const number = s.seatNumber || parseSeatNumber(s.label, s.gridCol);
     const tier = s.section || 'GOLD';
     const priceCents = Number(s.priceCents || sectionPriceMap[tier] || 32000);
 
@@ -45,7 +52,7 @@ export function adaptSeatMap(apiData) {
       id: String(s.id),
       row,
       number,
-      label: s.label || `${row}${number}`,
+      label: s.label && !/^\d+$/.test(s.label) ? s.label : `${row}${number}`,
       tier,
       section: tier,
       pricePaise: priceCents,
@@ -81,11 +88,8 @@ export function adaptBooking(apiBooking, serverTime = null) {
   const totalPaise = Number(apiBooking.totalCents || 0);
 
   const seats = (apiBooking.seats || []).map((s) => {
-    const row = s.row || (s.label ? s.label.charAt(0) : 'A');
-    const number =
-      s.seatNumber ||
-      (s.label ? parseInt(s.label.slice(1), 10) : null) ||
-      1;
+    const row = s.row || s.rowLabel || (s.label ? s.label.charAt(0) : 'A');
+    const number = s.seatNumber || parseSeatNumber(s.seatLabel || s.label, 1);
     const tier = s.section || 'Gold';
     const pricePaise = Number(s.priceCents || 0);
 

@@ -2,10 +2,10 @@
  * migrate.js
  *
  * Reads every *.sql file from src/db/migrations/ in lexicographic order
- * (so 001_... always runs before 002_...) and runs each one exactly once,
- * recording the filename in the schema_migrations table.
+ * and executes each unapplied migration inside a transaction under a session-level
+ * PostgreSQL advisory lock so concurrent deploy instances never collide.
  *
- * Run with: npm run migrate
+ * Run in production: npm run db:migrate
  */
 import fs   from 'node:fs/promises';
 import path  from 'node:path';
@@ -15,12 +15,18 @@ import { env } from '../config/env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = path.join(__dirname, 'migrations');
+export const MIGRATION_ADVISORY_LOCK_ID = 7741209;
 
 async function migrate() {
   const client = new pg.Client({ connectionString: env.DATABASE_URL });
   await client.connect();
 
+  let lockAcquired = false;
   try {
+    // Acquire blocking session advisory lock for the entire migration run
+    await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_ADVISORY_LOCK_ID]);
+    lockAcquired = true;
+
     // Ensure the tracking table exists before anything else.
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -64,11 +70,18 @@ async function migrate() {
 
     console.log('✅  Migrations complete.');
   } finally {
+    if (lockAcquired) {
+      try {
+        await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_ADVISORY_LOCK_ID]);
+      } catch {
+        // Ignore unlock errors during teardown
+      }
+    }
     await client.end();
   }
 }
 
 migrate().catch(err => {
-  console.error('Migration runner failed:', err);
+  console.error('Migration runner failed:', err?.message || 'Unknown error');
   process.exit(1);
 });

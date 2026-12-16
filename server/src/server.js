@@ -9,13 +9,17 @@ import app      from './app.js';
 import { env }  from './config/env.js';
 import pool     from './db/pool.js';
 import { sweeper } from './modules/booking/sweeper.js';
+import { startShowRefresher, stopShowRefresher } from './modules/catalog/showRefresh.service.js';
 
 const server = app.listen(env.PORT, () => {
   console.log(`🚀  ParallelLock API listening on port ${env.PORT}`);
 
-  // Start background sweeper in non-test environments
+  // Start background workers in non-test environments
   if (process.env.NODE_ENV !== 'test') {
     sweeper.startSweeper();
+    if (env.AUTO_REFRESH_SHOWS) {
+      startShowRefresher();
+    }
   }
 });
 
@@ -40,10 +44,11 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-// Graceful shutdown: stop sweeper, stop accepting new connections, close DB pool, then exit.
+// Graceful shutdown: stop workers, stop accepting new connections, close DB pool, then exit.
 function shutdown(signal) {
   console.log(`Shutting down (${signal})...`);
   sweeper.stopSweeper();
+  stopShowRefresher();
 
   const forceTimer = setTimeout(() => {
     process.exit(1);

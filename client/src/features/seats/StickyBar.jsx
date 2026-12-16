@@ -1,12 +1,14 @@
 /**
  * StickyBar.jsx – Bottom summary bar for seat selection matching Figma Page 5
  */
+import { formatRupeesDecimal, formatTierBreakdown, groupSeatsByTier } from '../../lib/format';
 import styles from './StickyBar.module.css';
 
 export function StickyBar({ selectedSeats, maxSeats, onHold, isSubmitting }) {
   const selectedCount = selectedSeats.length;
-  const totalPricePaise = selectedSeats.reduce((acc, s) => acc + (s.pricePaise || 0), 0);
+  const { groups, totalPaise } = groupSeatsByTier(selectedSeats);
   const seatNames = selectedSeats.map((s) => `${s.row}${s.number}`).join(', ');
+  const breakdown = formatTierBreakdown(groups);
 
   const isReady = selectedCount > 0;
 
@@ -24,7 +26,7 @@ export function StickyBar({ selectedSeats, maxSeats, onHold, isSubmitting }) {
 
           <p className={styles.subtext}>
             {isReady
-              ? `Proceed to check availability and hold ${selectedCount === 1 ? 'this seat' : 'both seats'} for payment.`
+              ? `Proceed to check availability and hold ${selectedCount === 1 ? 'this seat' : `all ${selectedCount} seats`} for payment.`
               : `Tap available seats above to select up to ${maxSeats} tickets.`}
           </p>
 
@@ -32,21 +34,28 @@ export function StickyBar({ selectedSeats, maxSeats, onHold, isSubmitting }) {
             <div className={styles.selectionDetails}>
               <span className={styles.seatPills}>{seatNames}</span>
               <span className={styles.dot}>·</span>
-              <span className={styles.priceTag}>
-                ₹{(totalPricePaise / 100).toFixed(2)}
-              </span>
+              <span className={styles.breakdownText}>{breakdown}</span>
             </div>
           )}
         </div>
 
-        <button
-          type="button"
-          className={styles.holdBtn}
-          onClick={onHold}
-          disabled={!isReady || isSubmitting}
-        >
-          {isSubmitting ? 'Securing seats...' : 'Hold seats & continue →'}
-        </button>
+        <div className={styles.ctaGroup}>
+          {isReady && (
+            <div className={styles.totalStack}>
+              <span className={styles.totalCaption}>Total</span>
+              <span className={styles.priceTag}>₹{formatRupeesDecimal(totalPaise)}</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={styles.holdBtn}
+            onClick={onHold}
+            disabled={!isReady || isSubmitting}
+          >
+            {isSubmitting ? 'Securing seats...' : 'Proceed →'}
+          </button>
+        </div>
       </div>
     </div>
   );
