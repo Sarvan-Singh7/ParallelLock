@@ -53,9 +53,15 @@ jobs:
           sudo apt-get install -y postgresql-client
           PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -c "CREATE DATABASE parallellock_test;"
 
-      - name: Install server dependencies
+      - name: Install server dependencies & audit
         working-directory: server
-        run: npm ci
+        run: |
+          npm ci
+          npm audit --audit-level=high
+
+      - name: Lint server source
+        working-directory: server
+        run: npm run lint
 
       - name: Copy .env for node --env-file
         working-directory: server
@@ -73,8 +79,9 @@ jobs:
         working-directory: server
         run: npm run check:invariants
 
-      - name: Install client dependencies & test build
+      - name: Install client dependencies, audit & test build
         working-directory: client
         run: |
           npm ci
+          npm audit --audit-level=high
           npm run build

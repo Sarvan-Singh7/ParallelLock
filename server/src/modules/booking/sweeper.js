@@ -161,7 +161,7 @@ export const sweeper = {
               console.warn(`[Sweeper] Max refund attempts (${MAX_REFUND_RETRIES}) reached for booking ${b.id}. Stopping retries; manual intervention required.`);
             }
           }
-        } catch (err) {
+        } catch (_err) {
           // If refund call throws error, record attempt
           const { rows: updated } = await client.query(
             `UPDATE bookings

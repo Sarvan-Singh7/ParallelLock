@@ -10,19 +10,20 @@ All production environment variables must be configured securely before booting 
 
 | Variable | Required | Description | Example / Recommended Value |
 |---|:---:|---|---|
-| `DATABASE_URL` | **Yes** | PostgreSQL connection string | `postgresql://user:pass@ep-xyz.region.aws.neon.tech/parallellock?sslmode=require` |
+| `DATABASE_URL` | **Yes** | PostgreSQL connection string (TLS `?sslmode=require` required in production) | `postgresql://user:pass@ep-xyz.region.aws.neon.tech/parallellock?sslmode=require` |
 | `JWT_SECRET` | **Yes** | Token signing key (**≥ 32 chars**, non-default) | Cryptographically secure hex (`crypto.randomBytes(32).toString('hex')`) |
+| `JWT_EXPIRES_IN` | No | JWT expiration duration | `12h` (default in production) |
 | `WEBHOOK_SECRET` | **Yes** | Payment webhook HMAC secret (≥ 16 chars) | Cryptographically secure string |
-| `CLIENT_ORIGIN` | **Yes** | Whitelisted frontend origin for CORS | `https://tickets.example.com` |
+| `CLIENT_ORIGIN` | **Yes** | Exact whitelisted frontend origin (`https://`, no trailing slash, no `*`) | `https://tickets.example.com` |
 | `HOLD_SECONDS` | No | Seat reservation hold window in seconds | `480` (8 minutes) |
 | `PORT` | No | HTTP listening port (defaults to 4000) | `4000` (or platform `$PORT`) |
 | `NODE_ENV` | **Yes** | Runtime environment | `production` |
-| `TRUST_PROXY` | If Proxied | Upstream reverse proxy hop count | `1` (behind Cloudflare/Render/ALB) |
-| `ENABLE_RATE_LIMITER` | No | Sliding-window rate limiter toggle | `true` (default in production) |
+| `TRUST_PROXY` | **Yes (prod)** | Upstream reverse proxy hop count | `1` (required in production behind Render/ALB) |
+| `ENABLE_RATE_LIMITER` | No | Sliding-window rate limiter toggle (cannot be `false` in production) | `true` (default in production) |
 | `SWEEPER_INTERVAL_MS` | No | Advisory sweeper polling cadence | `30000` (30 seconds) |
 
 > [!CAUTION]
-> **Production Secret Check:** When `NODE_ENV=production`, the server evaluates all secrets during startup. If `JWT_SECRET` is shorter than 32 characters or matches known development/example placeholders, the process immediately halts with exit code 1 to prevent insecure deployments.
+> **Production Config Guard:** When `NODE_ENV=production`, the server validates secrets, TLS on `DATABASE_URL` (`sslmode=require`), exact `https://` `CLIENT_ORIGIN`, `TRUST_PROXY`, enabled rate limiter, and valid `MOCK_PAYMENT_MODE` during startup, exiting with code 1 on any violation.
 
 ---
 

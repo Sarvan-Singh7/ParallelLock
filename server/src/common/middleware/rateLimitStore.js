@@ -20,7 +20,7 @@ export class RateLimitStore {
    * @param {string} key
    * @returns {Promise<{ count: number, resetTimeMs: number }>}
    */
-  async get(key) {
+  async get(_key) {
     throw new Error('RateLimitStore.get must be implemented');
   }
 
@@ -30,7 +30,7 @@ export class RateLimitStore {
    * @param {number} windowMs
    * @returns {Promise<{ count: number, resetTimeMs: number }>}
    */
-  async increment(key, windowMs) {
+  async increment(_key, _windowMs) {
     throw new Error('RateLimitStore.increment must be implemented');
   }
 
@@ -39,7 +39,7 @@ export class RateLimitStore {
    * @param {string} key
    * @returns {Promise<void>}
    */
-  async reset(key) {
+  async reset(_key) {
     throw new Error('RateLimitStore.reset must be implemented');
   }
 }

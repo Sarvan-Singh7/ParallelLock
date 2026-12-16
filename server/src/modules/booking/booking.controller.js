@@ -57,15 +57,13 @@ export const bookingController = {
       const { method } = req.body;
 
       const result = await bookingService.payBooking({ bookingId, userId, method });
-      if (result.replayed && result.async) {
+      if (result.replayed) {
         res.setHeader('Idempotency-Replayed', 'true');
-        return res.status(202).json(result);
-
       }
-      // if (result.async) {
-      //   // return res.status(202).json(result);
-      // }
-      return res.status(200).json(result);
+      if (result.async) {
+        return res.status(202).json(result);
+      }
+      res.status(200).json(result);
     } catch (err) {
       next(err);
     }

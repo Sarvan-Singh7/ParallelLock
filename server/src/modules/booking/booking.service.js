@@ -10,7 +10,6 @@ import { errors } from '../../common/errors.js';
 import { generateBookingRef } from '../../common/ref.js';
 import { bookingRepo } from './booking.repo.js';
 import { showSeatRepo } from './showSeat.repo.js';
-import { assertTransition } from './bookingStateMachine.js';
 import { paymentService } from '../payment/payment.service.js';
 import { paymentRepo } from '../payment/payment.repo.js';
 

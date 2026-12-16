@@ -2,7 +2,6 @@
  * payment.controller.js – Webhook ingestion controller (P2-M3)
  */
 import { paymentService } from './payment.service.js';
-import { errors } from '../../common/errors.js';
 
 export const paymentController = {
   async handleWebhook(req, res, next) {
@@ -30,7 +29,7 @@ export const paymentController = {
       let payload;
       try {
         payload = JSON.parse(rawBuffer.toString('utf8'));
-      } catch (parseErr) {
+      } catch (_parseErr) {
         return res.status(400).json({
           error: {
             code: 'INVALID_PAYLOAD',

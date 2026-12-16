@@ -27,8 +27,8 @@ When thousands of users contend for the exact same high-demand seats at the exac
 | **Deterministic Seat Ordering** | **Built** | `SELECT ... FOR UPDATE` ordered by `seat_id ASC` |
 | **Fail-Fast Lock Timeouts** | **Built** | `lock_timeout = 2s`, `statement_timeout = 5s` per transaction |
 | **Passive Expiry on DB Clock** | **Built** | Expiry evaluated against `now()` in SQL queries |
-| **Auth & Security** | **Built** | Argon2id password hashing, JWT with HS256, CORS whitelist, Helmet headers |
-| **Automated Concurrency Test Suite** | **Built** | 100 & 500 parallel user contention tests + 300 deadlock reversal tests (78 passing tests across 13 files) |
+| **Auth & Security (S0 Hardened)** | **Built** | Argon2id (`memoryCost: 65536`, `timeCost: 3`, `parallelism: 4`), password max 128 chars, JWT HS256-pinned (`JWT_EXPIRES_IN=12h` prod default), deleted-user 401 guard, exact `CLIENT_ORIGIN` CORS (no credentials/wildcard), Helmet JSON CSP headers, 100kb payload limits, IDOR 403 checks, TLS/HTTPS production config guard ([docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md)) |
+| **Automated Concurrency Test Suite** | **Built** | 100 & 500 parallel user contention tests + 300 deadlock reversal tests + security suite (94 passing tests across 14 files; raw log in `docs/last-test-run.txt`) |
 | **React Interactive Booking Client** | **Built** | Movie catalog, auditorium layout, seat selection, 8-min countdown, checkout & tickets |
 | **Idempotency Keys (`Idempotency-Key`)** | **Built** | Prevents duplicate holds on retry; returns `200` with `Idempotency-Replayed: true` |
 | **Payment State Machine (`PAYMENT_PENDING`)** | **Built** | Two-phase commit with `payment_started_at`, 2-min lazy crash recovery, hold extension, and duplicate charge gating |
@@ -38,8 +38,8 @@ When thousands of users contend for the exact same high-demand seats at the exac
 | **Sliding-Window Rate Limiting** | **Built** | In-memory `RateLimitStore` (pluggable Redis interface), LRU eviction (100k keys), injectable clock, hold limiter (10/min per user id), login brute-force barrier (10 fails/15min per email, 60 fails/15min per IP, successful login resets email, byte-identical 429), register limiter (30/10min per IP), trusted proxy hop-count support |
 | **Measured Benchmarks (L1)** | **Built** | Autocannon read/write benchmark suite (`npm run bench`): 30s read tests @ 50 & 200 conns, 200-user single-seat contention (20 rounds, 3 runs), 200-seat concurrent holds, detailed in `docs/BENCHMARKS.md` |
 | **Health & Readiness Probes** | **Built** | `GET /health` (process liveness: uptime + timestamp) & `GET /ready` (readiness: DB `SELECT 1` query check) |
-| **Multi-Stage Docker Setup** | **Built** | Multi-stage Dockerfile for server (unprivileged `node` user, healthcheck) and client with Nginx SPA rewrites |
-| **CI Pipeline** | **Built** | GitHub Actions workflow with real PostgreSQL service container, migrations, full 78 tests, invariant checks, client build |
+| **Multi-Stage Docker Setup** | **Built** | Multi-stage Dockerfile for server (non-root `node` user, healthcheck) and client (non-root `nginx` user on 8080, SPA rewrites, `.dockerignore`) |
+| **CI Pipeline** | **Built** | GitHub Actions workflow with real PostgreSQL service container, `npm audit --audit-level=high`, ESLint (`npm run lint`), migrations, full 94 tests, invariant checks, client build |
 | **Redis Cache & Gate** | *Planned* | Read-through caching for movie catalog and Redis distributed rate limiter / token bucket gate |
 | **Real Payment Provider** | *Planned* | Production payment provider adapter (Stripe / Razorpay) in test mode replacing mock payment strategies |
 | **SSE Live Seat Updates** | *Planned* | Server-Sent Events (SSE) pushing real-time seat availability deltas to active auditorium maps |
@@ -144,10 +144,14 @@ npm run check:invariants
 # Run the complete measured benchmark suite (L1)
 npm run bench
 
+# Run ESLint check
+npm run lint
+
 # Run deployment migrations safely
 npm run db:migrate
 ```
 
+See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) for the security audit findings table, route auth/ownership matrix, and scan outputs.
 See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for full measured hardware specs, throughput tables, and contention percentiles.
 See [docs/DEPLOY.md](docs/DEPLOY.md) for rolling deployment procedures designed for rolling deploys, health probes, and production configuration.
 

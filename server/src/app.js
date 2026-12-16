@@ -4,8 +4,8 @@
  * This module never calls app.listen() so it can be imported cleanly by
  * tests without binding a port.
  */
-// TODO(phase-5): structured logging and request ids
 import express from 'express';
+import helmet from 'helmet';
 import { env } from './config/env.js';
 import { cors } from './common/middleware/cors.js';
 import { errorHandler } from './common/middleware/errorHandler.js';
@@ -19,6 +19,9 @@ import pool from './db/pool.js';
 
 const app = express();
 
+// Explicitly disable X-Powered-By header
+app.disable('x-powered-by');
+
 // Trust proxy: Configured as a strict hop count (e.g. TRUST_PROXY=1 for Render/Cloudflare)
 // Applied ONLY when explicitly set via environment variable.
 // Must match the exact number of upstream reverse proxies to prevent IP header spoofing.
@@ -26,13 +29,26 @@ if (typeof env.TRUST_PROXY === 'number') {
   app.set('trust proxy', env.TRUST_PROXY);
 }
 
-// ── Global middleware ────────────────────────────────────────────────────────
+// ── Security & Global middleware ────────────────────────────────────────────
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'no-referrer' },
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 app.use(cors);
 
-// Mount raw body parser for payment webhooks BEFORE express.json()
-app.post('/api/v1/webhooks/payments', express.raw({ type: 'application/json' }));
+// Mount raw body parser for payment webhooks BEFORE express.json() (100kb cap)
+app.post('/api/v1/webhooks/payments', express.raw({ type: 'application/json', limit: '100kb' }));
 
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 // ── Liveness and Readiness probes ───────────────────────────────────────────
 // GET /health – Process up probe (fast, no DB dependency)
@@ -57,7 +73,7 @@ const handleReady = async (_req, res) => {
     res.status(503).json({
       status: 'not_ready',
       db: 'disconnected',
-      error: err.message,
+      error: env.NODE_ENV === 'production' ? 'Database unavailable' : err.message,
       timestamp: new Date().toISOString(),
     });
   }
@@ -76,6 +92,17 @@ app.use('/api/v1/shows', holdsRouter);
 app.use('/api/v1/bookings', bookingRouter);
 app.use('/api/v1/me', meRouter);
 app.use('/api/v1/webhooks', webhookRoutes);
+
+// ── Unknown /api route handler (JSON 404 shape) ─────────────────────────────
+app.use('/api', (_req, res) => {
+  res.status(404).json({
+    error: {
+      code: 'NOT_FOUND',
+      message: 'API route not found.',
+      details: {},
+    },
+  });
+});
 
 // ── Error handler (must be last) ────────────────────────────────────────────
 app.use(errorHandler);

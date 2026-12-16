@@ -37,7 +37,7 @@ export const paymentService = {
     providerRef,
     providerPaymentId = null,
     amountCents,
-    currency = 'INR',
+    currency: _currency = 'INR',
     isSuccess = true,
     eventId = null,
     rawPayload = null,

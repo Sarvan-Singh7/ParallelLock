@@ -17,6 +17,11 @@ import pg from 'pg';
 import { env } from '../../config/env.js';
 
 async function seed() {
+  if (env.NODE_ENV === 'production' || process.env.NODE_ENV === 'production') {
+    console.error('❌  Refusing to run destructive seed script in production.');
+    process.exit(1);
+  }
+
   const client = new pg.Client({ connectionString: env.DATABASE_URL });
   await client.connect();
 
